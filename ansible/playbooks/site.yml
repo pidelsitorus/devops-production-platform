@@ -1,0 +1,40 @@
+---
+- name: Inspect DevOps Lab Host
+  hosts: local
+  become: false
+  gather_facts: true
+
+  tasks:
+    - name: Display operating system
+      ansible.builtin.debug:
+        msg: >-
+          Operating System: {{ ansible_facts["distribution"] }}
+          {{ ansible_facts["distribution_version"] }}
+
+    - name: Display Python version
+      ansible.builtin.debug:
+        msg: "Python version: {{ ansible_facts['python_version'] }}"
+
+    - name: Display hostname
+      ansible.builtin.debug:
+        msg: "Hostname: {{ ansible_facts['hostname'] }}"
+
+    - name: Check Docker service status
+      ansible.builtin.command:
+        cmd: systemctl is-active docker
+      register: docker_service_status
+      changed_when: false
+
+    - name: Display Docker service status
+      ansible.builtin.debug:
+        msg: "Docker service: {{ docker_service_status.stdout }}"
+
+    - name: Check available disk space
+      ansible.builtin.command:
+        cmd: df -h /
+      register: disk_usage
+      changed_when: false
+
+    - name: Display disk usage
+      ansible.builtin.debug:
+        var: disk_usage.stdout_lines
