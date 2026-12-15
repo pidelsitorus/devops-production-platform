@@ -102,6 +102,46 @@ jobs:
           ANSIBLE_CONFIG: ansible/ansible.cfg
         run: ansible-lint ansible/
 
+      - name: Prepare Integration Test
+        run: |
+          sudo apt-get remove -y jq
+          if dpkg-query -W -f='${Status}' jq 2>/dev/null | grep -q 'install ok installed'; then
+            echo "jq should not be installed before the test"
+            exit 1
+          fi
+
+      - name: Run Ansible Baseline Playbook
+        env:
+          ANSIBLE_CONFIG: ansible/ansible.cfg
+        run: |
+          ansible-playbook \
+            -i ansible/inventory/hosts.yml \
+            ansible/playbooks/baseline.yml
+
+      - name: Verify Baseline Packages
+        run: |
+          for package in ca-certificates curl git jq unzip; do
+            dpkg-query -W -f='${Status}\n' "$package" \
+              | grep -qx 'install ok installed' || {
+                echo "Package verification failed: $package"
+                exit 1
+              }
+            echo "Verified: $package"
+          done
+
+      - name: Verify Ansible Idempotency
+        env:
+          ANSIBLE_CONFIG: ansible/ansible.cfg
+        run: |
+          output=$(ansible-playbook \
+            -i ansible/inventory/hosts.yml \
+            ansible/playbooks/baseline.yml)
+
+          printf '%s\n' "$output"
+
+          printf '%s\n' "$output" | grep -Eq 'changed=0'
+          printf '%s\n' "$output" | grep -Eq 'failed=0'
+
   docker-build:
     name: Docker Build
     runs-on: ubuntu-latest
