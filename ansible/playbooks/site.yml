@@ -19,16 +19,12 @@
       ansible.builtin.debug:
         msg: "Hostname: {{ ansible_facts['hostname'] }}"
 
-    - name: Check Docker service status
-      ansible.builtin.command:
-        cmd: systemctl is-active docker
-      register: docker_service_status
-      changed_when: false
+    - name: Gather service facts
+      ansible.builtin.service_facts:
 
     - name: Display Docker service status
       ansible.builtin.debug:
-        msg: "Docker service: {{ docker_service_status.stdout }}"
-
+        msg: "Docker service: {{ ansible_facts['services']['docker.service']['state'] | default('not found') }}"
     - name: Check available disk space
       ansible.builtin.command:
         cmd: df -h /
