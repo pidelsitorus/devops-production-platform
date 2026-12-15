@@ -21,5 +21,19 @@ resource "docker_container" "api" {
     name = "docker_backend"
   }
 
+  healthcheck {
+    test = [
+      "CMD",
+      "python",
+      "-c",
+      "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${var.container_port}/health/ready', timeout=3)"
+    ]
+
+    interval     = "15s"
+    timeout      = "5s"
+    retries      = 3
+    start_period = "10s"
+  }
+
   restart = "unless-stopped"
 }
