@@ -3,7 +3,7 @@
 ## Overview
 
 This directory contains Ansible configuration and playbooks
-for inspecting the DevOps lab host.
+for inspecting the DevOps lab host and maintaining baseline packages.
 
 ## Environment
 
@@ -21,9 +21,9 @@ ansible/
 ├── inventory/
 │   └── hosts.yml
 ├── playbooks/
+│   ├── baseline.yml
 │   └── site.yml
 └── README.md
-
 ```
 
 ## Activate Ansible Environment
@@ -53,6 +53,27 @@ ansible-playbook --syntax-check ansible/playbooks/site.yml
 ansible-playbook ansible/playbooks/site.yml
 ```
 
+## Configure Host Baseline
+
+Ensure required baseline packages are installed:
+
+```bash
+ansible-playbook --ask-become-pass ansible/playbooks/baseline.yml
+```
+
+The playbook manages the following packages:
+
+- ca-certificates
+- curl
+- git
+- jq
+- unzip
+
+The playbook uses Ansible's APT module with `state: present`
+to maintain the desired package state.
+
+Privilege escalation requires the sudo password at execution time.
+
 ## Current Capabilities
 
 - Collect host system facts.
@@ -73,7 +94,6 @@ ansible-playbook ansible/playbooks/site.yml
 ## Future Improvements
 
 - Host baseline configuration.
-- Package management.
 - Docker host configuration.
 - Ansible roles.
 - Remote host management over SSH.
