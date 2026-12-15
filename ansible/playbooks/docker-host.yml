@@ -1,0 +1,8 @@
+---
+- name: Configure Docker Host
+  hosts: local
+  become: true
+  gather_facts: true
+
+  roles:
+    - docker_host

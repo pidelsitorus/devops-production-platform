@@ -96,6 +96,7 @@ jobs:
         run: |
           ansible-playbook -i ansible/inventory/hosts.yml --syntax-check ansible/playbooks/site.yml
           ansible-playbook -i ansible/inventory/hosts.yml --syntax-check ansible/playbooks/baseline.yml
+          ansible-playbook -i ansible/inventory/hosts.yml --syntax-check ansible/playbooks/docker-host.yml
 
       - name: Run Ansible Lint
         env:

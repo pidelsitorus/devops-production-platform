@@ -1,0 +1,32 @@
+---
+- name: Ensure Docker service is enabled and running
+  ansible.builtin.systemd_service:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Apply validated Docker daemon configuration
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: "{{ docker_host_config_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "dockerd --validate --config-file=%s"
+  register: docker_host_config_result
+
+- name: Restart Docker daemon when explicitly requested
+  ansible.builtin.systemd_service:
+    name: docker
+    state: restarted
+  when: docker_host_restart_docker | bool
+
+- name: Report pending Docker daemon restart
+  ansible.builtin.debug:
+    msg: >-
+      Docker daemon configuration changed.
+      Restart Docker manually during a maintenance window,
+      or set docker_host_restart_docker=true explicitly.
+  when:
+    - docker_host_config_result.changed
+    - not docker_host_restart_docker

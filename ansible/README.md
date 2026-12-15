@@ -2,7 +2,7 @@
 
 ## Overview
 
-This directory contains Ansible configuration, playbooks, and roles for inspecting the DevOps lab host and maintaining its baseline packages.
+This directory contains Ansible configuration, playbooks, and reusable roles for inspecting and configuring the DevOps lab host.
 
 ## Environment
 
@@ -14,60 +14,50 @@ This directory contains Ansible configuration, playbooks, and roles for inspecti
 
 ## Directory Structure
 
-```text
-ansible/
-├── ansible.cfg
-├── inventory/
-│   └── hosts.yml
-├── playbooks/
-│   ├── baseline.yml
-│   └── site.yml
-├── roles/
-│   └── baseline/
-│       ├── defaults/
-│       │   └── main.yml
-│       └── tasks/
-│           └── main.yml
-└── README.md
-```
+    ansible/
+    ├── ansible.cfg
+    ├── inventory/
+    │   └── hosts.yml
+    ├── playbooks/
+    │   ├── baseline.yml
+    │   ├── docker-host.yml
+    │   └── site.yml
+    ├── roles/
+    │   ├── baseline/
+    │   │   ├── defaults/main.yml
+    │   │   └── tasks/main.yml
+    │   └── docker_host/
+    │       ├── defaults/main.yml
+    │       ├── tasks/main.yml
+    │       └── templates/daemon.json.j2
+    └── README.md
 
 ## Activate Ansible Environment
 
-```bash
-source ~/projects/ansible-venv/bin/activate
-cd ~/projects/devops-production-platform
-export ANSIBLE_CONFIG="$PWD/ansible/ansible.cfg"
-```
+    source ~/projects/ansible-venv/bin/activate
+    cd ~/projects/devops-production-platform
+    export ANSIBLE_CONFIG="$PWD/ansible/ansible.cfg"
 
-## Validate Inventory
+## Validate Inventory and Playbooks
 
-```bash
-ansible-inventory --list
-ansible-inventory --graph
-```
+    ansible-inventory --list
+    ansible-inventory --graph
 
-## Validate Playbooks
-
-```bash
-ansible-playbook --syntax-check ansible/playbooks/site.yml
-ansible-playbook --syntax-check ansible/playbooks/baseline.yml
-```
+    ansible-playbook --syntax-check ansible/playbooks/site.yml
+    ansible-playbook --syntax-check ansible/playbooks/baseline.yml
+    ansible-playbook --syntax-check ansible/playbooks/docker-host.yml
 
 ## Execute Host Inspection
 
-```bash
-ansible-playbook ansible/playbooks/site.yml
-```
+    ansible-playbook ansible/playbooks/site.yml
+
+The inspection playbook gathers host facts and reports system information, Docker service status, and filesystem capacity. It does not apply host configuration.
 
 ## Configure Host Baseline
 
-Execute the baseline playbook:
+    ansible-playbook --ask-become-pass ansible/playbooks/baseline.yml
 
-```bash
-ansible-playbook --ask-become-pass ansible/playbooks/baseline.yml
-```
-
-The playbook invokes the `baseline` role, which manages these packages:
+The baseline role manages these packages:
 
 - ca-certificates
 - curl
@@ -75,42 +65,79 @@ The playbook invokes the `baseline` role, which manages these packages:
 - jq
 - unzip
 
-The package list is defined in `roles/baseline/defaults/main.yml` through the `baseline_packages` variable.
+The package list is defined in roles/baseline/defaults/main.yml through baseline_packages.
 
-The installation task is implemented in `roles/baseline/tasks/main.yml` using Ansible's APT module with `state: present`.
+## Configure Docker Host
 
-Privilege escalation requires the sudo password at execution time.
+    ansible-playbook --ask-become-pass ansible/playbooks/docker-host.yml
+
+The docker_host role manages /etc/docker/daemon.json with these defaults:
+
+| Setting | Default |
+|---|---|
+| Logging driver | json-file |
+| Maximum log size | 10m |
+| Maximum log files | 3 |
+| Configuration owner | root:root |
+| Configuration mode | 0600 |
+
+The daemon configuration is validated with dockerd --validate before it is applied.
+
+### Restart policy
+
+Docker daemon restart is disabled by default:
+
+    docker_host_restart_docker: false
+
+This prevents a normal configuration run from unexpectedly restarting Docker and disrupting running workloads.
+
+The role reports when a daemon restart is pending. Schedule and perform that restart separately during an approved maintenance window after assessing workload impact.
+
+To explicitly request a restart during a playbook execution:
+
+    ansible-playbook \
+      --ask-become-pass \
+      -e docker_host_restart_docker=true \
+      ansible/playbooks/docker-host.yml
+
+This is an explicit operational override, not a routine idempotency option. A restart can affect running containers.
+
+### Logging configuration scope
+
+Daemon-level logging defaults apply to containers created after Docker loads the configuration. Existing containers retain their current logging configuration until they are recreated.
+
+Applying equivalent logging settings to existing Compose- or Terraform-managed workloads requires separate workload configuration changes and a deliberate deployment/recreation plan.
+
+The role manages the complete daemon configuration file. Treat /etc/docker/daemon.json as role-owned; manually added settings may be overwritten by a subsequent role execution.
 
 ## Ansible Lint
 
-```bash
-~/projects/ansible-lint-venv/bin/ansible-lint ansible/
-```
+    ~/projects/ansible-lint-venv/bin/ansible-lint ansible/
 
 ## Current Capabilities
 
 - Collect host system facts.
-- Display operating system and Python version.
-- Display hostname.
-- Check Docker service status.
-- Check available root filesystem space.
-- Maintain baseline packages through a reusable Ansible role.
-- Support idempotent package management.
+- Inspect operating system, Python version, hostname, Docker service, and filesystem capacity.
+- Maintain baseline packages through a reusable role.
+- Manage Docker daemon logging defaults through a reusable role.
+- Validate Docker daemon configuration before applying it.
+- Keep Docker daemon restart opt-in.
+- Support idempotent configuration management.
 
 ## Design Decisions
 
-- Uses local connection for the current lab host.
+- Uses a local connection for the current lab host.
 - Uses system Python on the managed host.
 - Keeps Ansible isolated in a dedicated virtual environment.
 - Organizes reusable configuration through Ansible roles.
 - Defines role defaults separately from task implementation.
-- Does not modify Docker or application deployment.
-- Privilege escalation is disabled by default.
+- Keeps host inspection separate from configuration playbooks.
+- Requires explicit privilege escalation for configuration changes.
 - Uses an explicit ANSIBLE_CONFIG path.
 - Configures a dedicated role search path.
 
 ## Future Improvements
 
-- Docker host configuration.
 - Remote host management over SSH.
 - Additional reusable infrastructure roles.
+- Workload-level log rotation configuration for Compose and Terraform deployments.
