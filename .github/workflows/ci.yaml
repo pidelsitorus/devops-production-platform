@@ -72,7 +72,7 @@ jobs:
 
   ansible-validate:
     name: Ansible Validate
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout repository
@@ -104,7 +104,9 @@ jobs:
 
       - name: Prepare Integration Test
         run: |
+          sudo apt-get update
           sudo apt-get remove -y jq
+
           if dpkg-query -W -f='${Status}' jq 2>/dev/null | grep -q 'install ok installed'; then
             echo "jq should not be installed before the test"
             exit 1
