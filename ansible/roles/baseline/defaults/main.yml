@@ -1,0 +1,7 @@
+---
+baseline_packages:
+  - ca-certificates
+  - curl
+  - git
+  - jq
+  - unzip

@@ -2,8 +2,7 @@
 
 ## Overview
 
-This directory contains Ansible configuration and playbooks
-for inspecting the DevOps lab host and maintaining baseline packages.
+This directory contains Ansible configuration, playbooks, and roles for inspecting the DevOps lab host and maintaining its baseline packages.
 
 ## Environment
 
@@ -23,6 +22,12 @@ ansible/
 ├── playbooks/
 │   ├── baseline.yml
 │   └── site.yml
+├── roles/
+│   └── baseline/
+│       ├── defaults/
+│       │   └── main.yml
+│       └── tasks/
+│           └── main.yml
 └── README.md
 ```
 
@@ -41,13 +46,14 @@ ansible-inventory --list
 ansible-inventory --graph
 ```
 
-## Validate Playbook
+## Validate Playbooks
 
 ```bash
 ansible-playbook --syntax-check ansible/playbooks/site.yml
+ansible-playbook --syntax-check ansible/playbooks/baseline.yml
 ```
 
-## Execute Playbook
+## Execute Host Inspection
 
 ```bash
 ansible-playbook ansible/playbooks/site.yml
@@ -55,13 +61,13 @@ ansible-playbook ansible/playbooks/site.yml
 
 ## Configure Host Baseline
 
-Ensure required baseline packages are installed:
+Execute the baseline playbook:
 
 ```bash
 ansible-playbook --ask-become-pass ansible/playbooks/baseline.yml
 ```
 
-The playbook manages the following packages:
+The playbook invokes the `baseline` role, which manages these packages:
 
 - ca-certificates
 - curl
@@ -69,10 +75,17 @@ The playbook manages the following packages:
 - jq
 - unzip
 
-The playbook uses Ansible's APT module with `state: present`
-to maintain the desired package state.
+The package list is defined in `roles/baseline/defaults/main.yml` through the `baseline_packages` variable.
+
+The installation task is implemented in `roles/baseline/tasks/main.yml` using Ansible's APT module with `state: present`.
 
 Privilege escalation requires the sudo password at execution time.
+
+## Ansible Lint
+
+```bash
+~/projects/ansible-lint-venv/bin/ansible-lint ansible/
+```
 
 ## Current Capabilities
 
@@ -81,19 +94,23 @@ Privilege escalation requires the sudo password at execution time.
 - Display hostname.
 - Check Docker service status.
 - Check available root filesystem space.
+- Maintain baseline packages through a reusable Ansible role.
+- Support idempotent package management.
 
 ## Design Decisions
 
 - Uses local connection for the current lab host.
 - Uses system Python on the managed host.
 - Keeps Ansible isolated in a dedicated virtual environment.
+- Organizes reusable configuration through Ansible roles.
+- Defines role defaults separately from task implementation.
 - Does not modify Docker or application deployment.
 - Privilege escalation is disabled by default.
 - Uses an explicit ANSIBLE_CONFIG path.
+- Configures a dedicated role search path.
 
 ## Future Improvements
 
-- Host baseline configuration.
 - Docker host configuration.
-- Ansible roles.
 - Remote host management over SSH.
+- Additional reusable infrastructure roles.

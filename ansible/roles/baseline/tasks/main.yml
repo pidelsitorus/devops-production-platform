@@ -1,0 +1,6 @@
+---
+- name: Ensure baseline packages are installed
+  ansible.builtin.apt:
+    name: "{{ baseline_packages }}"
+    state: present
+    update_cache: false
