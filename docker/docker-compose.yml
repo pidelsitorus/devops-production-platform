@@ -7,6 +7,12 @@ services:
     container_name: devops-api
     restart: unless-stopped
 
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
     env_file:
       - ../.env
 
@@ -36,6 +42,12 @@ services:
 
     container_name: devops-postgres
     restart: unless-stopped
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
     env_file:
       - ../.env
