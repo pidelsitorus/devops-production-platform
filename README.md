@@ -67,10 +67,10 @@ The project covers application development, containerization, CI/CD automation, 
 .
 ├── .github/
 │   └── workflows/       # GitHub Actions CI/CD
+├── ansible/             # Ansible configuration management
 ├── app/                 # Application source and tests
 ├── docker/              # Dockerfile, Compose, database initialization
-├── docs/                # Project documentation
-├── scripts/             # Automation scripts
+├── helm/                # Kubernetes Helm chart and deployment guide
 ├── terraform/           # Infrastructure as Code
 ├── requirements-dev.txt
 └── README.md
@@ -248,11 +248,18 @@ python -m pytest -v
 - [x] Terraform infrastructure provisioning
 - [x] Terraform health check configuration
 - [x] Terraform deployment verification
+- [x] Ansible Docker host configuration
+- [x] Kubernetes deployment with Helm
+- [x] PostgreSQL persistent storage with PVC
+- [x] Kubernetes Ingress and Helm connectivity test
+
+## Kubernetes Documentation
+
+See [Helm deployment guide](helm/README.md) for prerequisites,
+database Secret configuration, installation, verification,
+storage, and security limitations.
 
 ## Roadmap
-
-- [ ] Ansible configuration management
-- [ ] Kubernetes deployment with Helm
 - [ ] Prometheus and Grafana monitoring
 - [ ] Backup and restore automation
 - [ ] Failure injection and recovery testing
